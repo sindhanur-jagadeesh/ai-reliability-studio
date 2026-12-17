@@ -81,8 +81,21 @@ const listTestsQuerySchema = z
   })
   .strict();
 
+const seedPackSchema = z
+  .object({
+    packId: z.enum([
+      'security_core',
+      'security_advanced',
+      'format_reliability',
+      'functional_support',
+      'all',
+    ]),
+  })
+  .strict();
+
 module.exports = {
   createTestSchema,
   updateTestSchema,
   listTestsQuerySchema,
+  seedPackSchema,
 };

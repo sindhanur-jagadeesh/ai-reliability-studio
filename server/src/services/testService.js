@@ -1,7 +1,12 @@
 const TestCase = require('../models/TestCase');
 const Project = require('../models/Project');
 const ApiError = require('../utils/ApiError');
-const { seedAttacksForProject, MAX_TESTS_PER_PROJECT } = require('../seed/seedAttacks');
+const {
+  seedAttacksForProject,
+  seedTestPackForProject,
+  MAX_TESTS_PER_PROJECT,
+} = require('../seed/seedAttacks');
+const { listTestPacks } = require('../seed/testPacks');
 
 async function ensureProjectExists(projectId) {
   const exists = await Project.exists({ _id: projectId });
@@ -62,10 +67,21 @@ async function seedAttacks(projectId) {
   return seedAttacksForProject(projectId);
 }
 
+async function seedPack(projectId, packId) {
+  await ensureProjectExists(projectId);
+  return seedTestPackForProject(projectId, packId);
+}
+
+function getPacks() {
+  return listTestPacks();
+}
+
 module.exports = {
   listTests,
   createTest,
   updateTest,
   deleteTest,
   seedAttacks,
+  seedPack,
+  getPacks,
 };

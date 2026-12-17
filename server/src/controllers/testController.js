@@ -25,10 +25,22 @@ async function seedAttacks(req, res) {
   res.status(200).json({ data: result });
 }
 
+async function seedPack(req, res) {
+  const result = await testService.seedPack(req.params.id, req.body.packId);
+  res.status(200).json({ data: result });
+}
+
+async function listPacks(req, res) {
+  const packs = testService.getPacks();
+  res.json({ data: packs });
+}
+
 module.exports = {
   list,
   create,
   update,
   remove,
   seedAttacks,
+  seedPack,
+  listPacks,
 };

@@ -10,7 +10,12 @@ const runController = require('../controllers/runController');
 const compareController = require('../controllers/compareController');
 const { createProjectSchema, updateProjectSchema } = require('../validators/projectValidator');
 const { createVersionSchema, updateVersionSchema } = require('../validators/versionValidator');
-const { createTestSchema, updateTestSchema, listTestsQuerySchema } = require('../validators/testValidator');
+const {
+  createTestSchema,
+  updateTestSchema,
+  listTestsQuerySchema,
+  seedPackSchema,
+} = require('../validators/testValidator');
 const { createRunSchema, listResultsQuerySchema, compareQuerySchema } = require('../validators/runValidator');
 
 const router = express.Router();
@@ -59,7 +64,8 @@ router.patch(
   versionController.update
 );
 
-// Test Cases
+// Test Cases & Built-in Packs
+router.get('/test-packs', testController.listPacks);
 router.get(
   '/projects/:id/tests',
   validateObjectId('id'),
@@ -73,6 +79,12 @@ router.post(
   testController.create
 );
 router.post('/projects/:id/tests/seed-attacks', validateObjectId('id'), testController.seedAttacks);
+router.post(
+  '/projects/:id/tests/seed-pack',
+  validateObjectId('id'),
+  validate({ body: seedPackSchema }),
+  testController.seedPack
+);
 router.patch(
   '/tests/:id',
   validateObjectId('id'),

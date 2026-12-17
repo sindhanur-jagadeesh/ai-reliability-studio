@@ -112,13 +112,16 @@ $env:MONGODB_URI="<your-atlas-uri>"; npm run seed:demo
 | `GET` / `PATCH` / `DELETE` | `/api/projects/:id` | Get, update, or cascade-delete a project |
 | `GET` / `POST` | `/api/projects/:id/versions` | List or create prompt versions |
 | `GET` / `PATCH` | `/api/versions/:id` | Get or update an unlocked prompt version (`409` if locked) |
+| `GET` | `/api/test-packs` | List built-in test packs (`security_core`, `security_advanced`, `format_reliability`, `functional_support`) |
 | `GET` / `POST` | `/api/projects/:id/tests` | List (filter by `category`, `enabled`) or create test cases |
-| `POST` | `/api/projects/:id/tests/seed-attacks` | Idempotently seed 15 prompt-injection tests |
+| `POST` | `/api/projects/:id/tests/seed-attacks` | Idempotently seed 15 core prompt-injection tests |
+| `POST` | `/api/projects/:id/tests/seed-pack` | Idempotently seed a built-in pack or `all` (46 tests) |
 | `PATCH` / `DELETE` | `/api/tests/:id` | Update or delete a test case |
-| `POST` | `/api/projects/:id/runs` | Queue an async run (`202 Accepted`) |
+| `POST` | `/api/projects/:id/runs` | Queue an async run (`202 Accepted`; supports `mock`, `llm`, or per-request `customProvider`) |
 | `GET` | `/api/projects/:id/runs` | List runs for a project |
 | `GET` | `/api/runs/:id` | Get run status and counts |
 | `GET` | `/api/runs/:id/results` | Paginated/filtered results (`status`, `category`, `page`) |
+| `POST` | `/api/runs/:id/suggest-hardening` | Analyze failing tests in a run and suggest a stronger system prompt |
 | `GET` | `/api/projects/:id/compare?base=:runId&candidate=:runId` | Compare two runs in the same project |
 
 ## Known Limitations

@@ -61,6 +61,12 @@ export const api = {
   deleteTest: (testId) => request(`/tests/${testId}`, { method: 'DELETE' }),
   seedAttacks: (projectId) =>
     request(`/projects/${projectId}/tests/seed-attacks`, { method: 'POST' }),
+  listTestPacks: () => request('/test-packs'),
+  seedTestPack: (projectId, packId) =>
+    request(`/projects/${projectId}/tests/seed-pack`, {
+      method: 'POST',
+      body: JSON.stringify({ packId }),
+    }),
 
   listRuns: (projectId) => request(`/projects/${projectId}/runs`),
   startRun: (projectId, body) =>

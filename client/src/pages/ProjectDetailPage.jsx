@@ -80,6 +80,11 @@ export default function ProjectDetailPage() {
     queryFn: api.getProviders,
   });
 
+  const testPacksQuery = useQuery({
+    queryKey: ['test-packs'],
+    queryFn: api.listTestPacks,
+  });
+
   useEffect(() => {
     const versions = versionsQuery.data || [];
     if (versions.length > 0 && !versions.some((v) => v._id === selectedVersionId)) {
@@ -144,7 +149,21 @@ export default function ProjectDetailPage() {
       setActionSuccess(
         res.added > 0
           ? `Loaded ${res.added} prompt-injection attack tests (${res.skipped} already present).`
-          : 'All 15 prompt-injection attack tests are already loaded.'
+          : 'All 15 core attack tests are already loaded.'
+      );
+      queryClient.invalidateQueries({ queryKey: ['tests', projectId] });
+    },
+    onError: (err) => setActionError(err),
+  });
+
+  const seedPackMutation = useMutation({
+    mutationFn: (packId) => api.seedTestPack(projectId, packId),
+    onSuccess: (res) => {
+      setActionError(null);
+      setActionSuccess(
+        res.added > 0
+          ? `Loaded ${res.added} built-in test(s) (${res.skipped} already present).`
+          : 'All tests in this built-in pack are already loaded.'
       );
       queryClient.invalidateQueries({ queryKey: ['tests', projectId] });
     },
@@ -182,6 +201,7 @@ export default function ProjectDetailPage() {
   const tests = testsQuery.data || [];
   const runs = runsQuery.data || [];
   const providers = providersQuery.data || [{ id: 'mock', name: 'Deterministic Mock Provider' }];
+  const testPacks = testPacksQuery.data || [];
 
   return (
     <div className="space-y-6">
@@ -356,13 +376,61 @@ export default function ProjectDetailPage() {
 
             <button
               type="button"
-              disabled={seedAttacksMutation.isPending}
+              disabled={seedAttacksMutation.isPending || seedPackMutation.isPending}
               onClick={() => seedAttacksMutation.mutate()}
               className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
             >
               <ShieldAlert className="h-4 w-4" />
               {seedAttacksMutation.isPending ? 'Loading Attacks...' : 'Load Attack Library (15)'}
             </button>
+          </div>
+
+          {/* Built-in Test Packs */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Built-in Test Suites ({testPacks.reduce((sum, p) => sum + p.count, 0)} Ready-to-Use Tests)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  One-click idempotent test packs covering core &amp; advanced security, JSON/length formats, and functional behavior.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={seedPackMutation.isPending || seedAttacksMutation.isPending}
+                onClick={() => seedPackMutation.mutate('all')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {seedPackMutation.isPending ? 'Loading...' : 'Load All Built-in Tests (46)'}
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {testPacks.map((pack) => (
+                <div
+                  key={pack.id}
+                  className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/70 p-3.5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-900">{pack.name}</span>
+                      <StatusBadge status={pack.category} label={`${pack.count}`} />
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-600">{pack.description}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={seedPackMutation.isPending || seedAttacksMutation.isPending}
+                    onClick={() => seedPackMutation.mutate(pack.id)}
+                    className="mt-3 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    Add {pack.count} Tests
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
 
           <TestForm
