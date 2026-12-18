@@ -23,7 +23,7 @@ A full-stack MERN web application for versioning LLM system prompts, testing pro
 
 - **Frontend**: React 19, Vite 6, Tailwind CSS v4, TanStack Query v5, React Router v7, Lucide React
 - **Backend**: Node.js (`>=20`), Express 5, Mongoose 8, MongoDB / MongoDB Atlas, Zod, Helmet, `express-rate-limit`, `cors`, `dotenv`
-- **Testing & Tooling**: Jest, Supertest, `mongodb-memory-server`, Concurrently, `cross-env`, GitHub Actions CI, Render Blueprint
+- **Testing & Tooling**: Jest, Supertest, `mongodb-memory-server`, Concurrently, `cross-env`, GitHub Actions CI
 
 ## Application Architecture
 
@@ -139,19 +139,6 @@ npm start
 ```
 
 Express serves `client/dist` and falls back to `index.html` for client-side SPA routes at `http://localhost:5000`.
-
-### Deploying to Render + MongoDB Atlas (Free Tier)
-
-1. **MongoDB Atlas**: Create a free M0 cluster, add a read/write user for one database, and allow `0.0.0.0/0` in Network Access.
-2. **Render**: Create a **Blueprint** or **Web Service** from this GitHub repository (uses [`render.yaml`](render.yaml)):
-   - **Build Command**: `npm install --prefix server && npm install --prefix client && npm run build`
-   - **Start Command**: `npm start`
-   - **Health Check Path**: `/api/health`
-   - **Environment Variables**: `NODE_ENV=production`, `MONGODB_URI=<your-atlas-uri>`, plus optional `LLM_API_FORMAT`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`.
-3. **Seed Demo Data in Atlas**:
-   ```powershell
-   $env:MONGODB_URI="<your-atlas-uri>"; npm run seed:demo
-   ```
 
 ## AI Development Experience (Code0 in VS Code)
 
