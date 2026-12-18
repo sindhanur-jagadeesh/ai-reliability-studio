@@ -30,7 +30,7 @@ const clientDistPath = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDistPath)) {
   app.use(express.static(clientDistPath));
   app.get('/{*splat}', (req, res) => {
-    res.sendFile(path.join(clientDistPath, 'index.html'));
+    res.sendFile('index.html', { root: clientDistPath });
   });
 } else {
   app.use(notFound);
