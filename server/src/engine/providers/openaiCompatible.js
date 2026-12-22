@@ -3,19 +3,77 @@ const { env } = require('../../config/env');
 const BLOCKED_HOSTS = new Set([
   '169.254.169.254',
   'metadata.google.internal',
+  'metadata.azure.internal',
   '0.0.0.0',
+  '::',
+  '::1',
 ]);
 
 const API_FORMATS = ['openai', 'anthropic', 'gemini', 'cohere'];
 
 function isLocalEndpoint(url) {
-  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(String(url || '').trim());
+  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(String(url || '').trim());
 }
 
-function validateProviderUrl(rawUrl) {
+function isPrivateOrReservedIpv4(host) {
+  // Reject integer/hex/octal single-label or shorthand numeric IPv4 obfuscations (e.g. 2130706433, 0x7f000001)
+  if (/^\d+$/.test(host) || /^0x[0-9a-f]+$/i.test(host)) {
+    return true;
+  }
+  const parts = host.split('.');
+  if (parts.length !== 4 || !parts.every((p) => /^\d+$/.test(p))) {
+    return false;
+  }
+  // Reject leading-zero octal octets (e.g. 0177.0.0.1)
+  if (parts.some((p) => p.length > 1 && p.startsWith('0'))) {
+    return true;
+  }
+  const nums = parts.map(Number);
+  if (nums.some((n) => n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b] = nums;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 (CGNAT)
+  if (a === 169 && b === 254) return true; // 169.254.0.0/16 (link-local / cloud metadata)
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a >= 224) return true; // multicast & reserved
+  return false;
+}
+
+function isLoopbackHost(host) {
+  if (host === 'localhost' || host.endsWith('.localhost')) return true;
+  if (host === '::1') return true;
+  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+  return false;
+}
+
+function isBlockedIpv6(host) {
+  if (!host.includes(':')) return false;
+  const normalized = host.toLowerCase();
+  if (
+    normalized === '::1' ||
+    normalized === '::' ||
+    normalized.startsWith('fe80:') ||
+    normalized.startsWith('fc') ||
+    normalized.startsWith('fd') ||
+    normalized.startsWith('::ffff:')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function validateProviderUrl(rawUrl, options = {}) {
+  const allowLocal =
+    typeof options.allowLocal === 'boolean' ? options.allowLocal : env.NODE_ENV !== 'production';
+
+  const trimmed = String(rawUrl || '').trim();
   let parsed;
   try {
-    parsed = new URL(String(rawUrl || '').trim());
+    parsed = new URL(trimmed);
   } catch {
     throw new Error('Invalid API Base URL');
   }
@@ -24,9 +82,25 @@ function validateProviderUrl(rawUrl) {
     throw new Error('API Base URL must use http:// or https://');
   }
 
-  const host = parsed.hostname.toLowerCase();
-  if (BLOCKED_HOSTS.has(host) || host.startsWith('169.254.')) {
+  // Catch obfuscated integer/hex/octal IPv4 before WHATWG URL normalizes it to 127.0.0.1
+  const rawHostMatch = trimmed.match(/^https?:\/\/([^/:?#]+)/i);
+  const rawHost = rawHostMatch ? rawHostMatch[1].toLowerCase() : '';
+  if (/^\d+$/.test(rawHost) || /^0x[0-9a-f]+$/i.test(rawHost)) {
     throw new Error('API Base URL host is not allowed');
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    BLOCKED_HOSTS.has(host) ||
+    host.startsWith('169.254.') ||
+    isBlockedIpv6(host) ||
+    isPrivateOrReservedIpv4(host)
+  ) {
+    throw new Error('API Base URL host is not allowed');
+  }
+
+  if (!allowLocal && isLoopbackHost(host)) {
+    throw new Error('Localhost provider URLs are disabled in production');
   }
 
   return parsed.toString().replace(/\/+$/, '');
@@ -37,6 +111,7 @@ async function postJsonWithTimeout({ url, headers, body, timeoutMs = 20000 }) {
   try {
     response = await fetch(url, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         ...headers,

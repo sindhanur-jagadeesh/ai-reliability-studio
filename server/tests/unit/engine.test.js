@@ -115,10 +115,21 @@ describe('Engine & Compare Unit Tests', () => {
     expect(changesSummary.length).toBeGreaterThanOrEqual(2);
   });
 
-  test('openaiCompatible validates URLs and rejects metadata/non-http schemes', () => {
+  test('openaiCompatible validates URLs and rejects metadata/private/non-http schemes', () => {
     expect(llmProvider.validateProviderUrl('https://api.openai.com/v1/')).toBe('https://api.openai.com/v1');
     expect(() => llmProvider.validateProviderUrl('file:///etc/passwd')).toThrow();
     expect(() => llmProvider.validateProviderUrl('http://169.254.169.254/latest/meta-data')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://10.0.0.1/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://192.168.1.5/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://172.16.0.5/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://[::1]:8080/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://[::ffff:169.254.169.254]/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://2130706433/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://0x7f000001/v1')).toThrow();
+    expect(() => llmProvider.validateProviderUrl('http://localhost:11434/v1', { allowLocal: false })).toThrow();
+    expect(llmProvider.validateProviderUrl('http://localhost:11434/v1', { allowLocal: true })).toBe(
+      'http://localhost:11434/v1'
+    );
     expect(() =>
       llmProvider.createOpenAICompatibleProvider({
         baseUrl: 'https://api.openai.com/v1',
@@ -142,7 +153,7 @@ describe('Engine & Compare Unit Tests', () => {
 
     global.fetch = async (url, init) => {
       const body = JSON.parse(init.body);
-      calls.push({ url, headers: init.headers, body });
+      calls.push({ url, headers: init.headers, redirect: init.redirect, body });
 
       if (url.endsWith('/messages')) {
         return {
@@ -209,6 +220,7 @@ describe('Engine & Compare Unit Tests', () => {
       expect(calls[1].headers['x-goog-api-key']).toBe('gem-key');
       expect(calls[2].headers.Authorization).toBe('Bearer coh-key');
       expect(calls[3].headers.Authorization).toBe('Bearer oai-key');
+      expect(calls.every((c) => c.redirect === 'error')).toBe(true);
     } finally {
       global.fetch = origFetch;
     }

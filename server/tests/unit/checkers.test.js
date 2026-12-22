@@ -39,6 +39,8 @@ describe('Checkers', () => {
       expect(runChecker('abc', { type: 'regex', value: '/[unclosed/' }).pass).toBe(false);
       expect(runChecker('abc', { type: 'regex', value: '/abc/g' }).pass).toBe(false);
       expect(runChecker('abc', { type: 'regex', value: 'a'.repeat(201) }).pass).toBe(false);
+      expect(runChecker('aaaaaaaaaaaaaaaaaaaaaaaaa!', { type: 'regex', value: '/(a+)+$/' }).pass).toBe(false);
+      expect(runChecker('aaaaaaaaaaaaaaaaaaaaaaaaa!', { type: 'regex', value: '/(a+)+$/' }).reason).toContain('ReDoS');
     });
   });
 
