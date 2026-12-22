@@ -1,5 +1,5 @@
-import { Link, Outlet } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { NavLink, Link, Outlet } from 'react-router-dom';
+import { ShieldCheck, ShieldAlert } from 'lucide-react';
 
 export default function Layout() {
   return (
@@ -21,9 +21,28 @@ export default function Layout() {
           </Link>
 
           <nav className="flex items-center gap-4 text-sm font-medium">
-            <Link to="/" className="text-slate-600 hover:text-indigo-600">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                isActive ? 'text-indigo-600' : 'text-slate-600 hover:text-indigo-600'
+              }
+            >
               Projects
-            </Link>
+            </NavLink>
+            <NavLink
+              to="/guardrails"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
+                  isActive
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-indigo-600'
+                }`
+              }
+            >
+              <ShieldAlert className="h-4 w-4" />
+              Agent Guardrails
+            </NavLink>
           </nav>
         </div>
       </header>

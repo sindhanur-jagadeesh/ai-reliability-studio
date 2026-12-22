@@ -8,6 +8,7 @@ const versionController = require('../controllers/versionController');
 const testController = require('../controllers/testController');
 const runController = require('../controllers/runController');
 const compareController = require('../controllers/compareController');
+const guardrailController = require('../controllers/guardrailController');
 const { createProjectSchema, updateProjectSchema } = require('../validators/projectValidator');
 const { createVersionSchema, updateVersionSchema } = require('../validators/versionValidator');
 const {
@@ -17,6 +18,11 @@ const {
   seedPackSchema,
 } = require('../validators/testValidator');
 const { createRunSchema, listResultsQuerySchema, compareQuerySchema } = require('../validators/runValidator');
+const {
+  benchmarkSchema,
+  compareModesSchema,
+  simulateSchema,
+} = require('../validators/guardrailValidator');
 
 const router = express.Router();
 
@@ -117,5 +123,27 @@ router.get(
   validate({ query: compareQuerySchema }),
   compareController.compare
 );
+
+// Agent Guardrail Middleware
+router.get('/guardrails/tools', guardrailController.listTools);
+router.get('/guardrails/policies', guardrailController.listPolicies);
+router.get('/guardrails/scenarios', guardrailController.listScenarios);
+router.post(
+  '/guardrails/benchmark',
+  validate({ body: benchmarkSchema }),
+  guardrailController.runBenchmark
+);
+router.post(
+  '/guardrails/compare',
+  validate({ body: compareModesSchema }),
+  guardrailController.compareModes
+);
+router.post(
+  '/guardrails/simulate',
+  validate({ body: simulateSchema }),
+  guardrailController.simulate
+);
+router.get('/guardrails/runs', guardrailController.listRuns);
+router.get('/guardrails/runs/:id', validateObjectId('id'), guardrailController.getRun);
 
 module.exports = router;

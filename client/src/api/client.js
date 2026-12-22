@@ -85,6 +85,18 @@ export const api = {
 
   compareRuns: (projectId, base, candidate) =>
     request(`/projects/${projectId}/compare?base=${encodeURIComponent(base)}&candidate=${encodeURIComponent(candidate)}`),
+
+  getGuardrailTools: () => request('/guardrails/tools'),
+  getGuardrailPolicies: () => request('/guardrails/policies'),
+  getGuardrailScenarios: () => request('/guardrails/scenarios'),
+  runGuardrailBenchmark: (body) =>
+    request('/guardrails/benchmark', { method: 'POST', body: JSON.stringify(body) }),
+  compareGuardrailModes: (body = {}) =>
+    request('/guardrails/compare', { method: 'POST', body: JSON.stringify(body) }),
+  simulateGuardrail: (body) =>
+    request('/guardrails/simulate', { method: 'POST', body: JSON.stringify(body) }),
+  listGuardrailRuns: () => request('/guardrails/runs'),
+  getGuardrailRun: (id) => request(`/guardrails/runs/${id}`),
 };
 
 export { ApiRequestError };
