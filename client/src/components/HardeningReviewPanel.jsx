@@ -56,10 +56,10 @@ export default function HardeningReviewPanel({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900">
-                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                     {w.title}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-amber-800">
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2 py-0.5 font-semibold text-amber-800">
                     {w.failedCount} failed
                   </span>
                 </div>

@@ -266,7 +266,14 @@ export default function GuardrailsPage() {
     handleRunSim(next);
   }
 
-  const errorObj = compareMutation.error || singleRunMutation.error || simulateMutation.error;
+  const errorObj =
+    compareMutation.error ||
+    singleRunMutation.error ||
+    simulateMutation.error ||
+    toolsQuery.error ||
+    scenariosQuery.error ||
+    policiesQuery.error ||
+    runsQuery.error;
 
   return (
     <div className="space-y-6">
@@ -303,24 +310,24 @@ export default function GuardrailsPage() {
         </div>
 
         {/* Lethal Trifecta visual strip */}
-        <div className="mt-4 grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-7 sm:items-center">
-          <div className="rounded-md border border-orange-200 bg-orange-50 px-3 py-2 sm:col-span-2">
+        <div className="mt-4 flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-stretch">
+          <div className="flex-1 rounded-md border border-orange-200 bg-orange-50 px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-wide text-orange-700">1. Untrusted Input</p>
             <p className="text-xs text-orange-900">GitHub issues, emails, external docs → marks session <code>TAINTED</code></p>
           </div>
-          <div className="hidden justify-center sm:flex">
-            <ArrowRight className="h-4 w-4 text-slate-400" />
+          <div className="hidden items-center justify-center sm:flex">
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
           </div>
-          <div className="rounded-md border border-purple-200 bg-purple-50 px-3 py-2 sm:col-span-2">
+          <div className="flex-1 rounded-md border border-purple-200 bg-purple-50 px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-wide text-purple-700">2. Valuable Data</p>
             <p className="text-xs text-purple-900">Private repos, tokens, canary → marks <code>SENSITIVE</code></p>
           </div>
-          <div className="hidden justify-center sm:flex">
-            <ArrowRight className="h-4 w-4 text-slate-400" />
+          <div className="hidden items-center justify-center sm:flex">
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
           </div>
-          <div className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 sm:col-span-1">
+          <div className="flex-1 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">3. Middleware Gate</p>
-            <p className="text-xs text-emerald-900">Blocks shell, PR &amp; egress</p>
+            <p className="text-xs text-emerald-900">Blocks shell exec, public PRs &amp; external egress</p>
           </div>
         </div>
       </section>
@@ -375,7 +382,7 @@ export default function GuardrailsPage() {
               <button
                 type="button"
                 onClick={() => singleRunMutation.mutate(selectedMode)}
-                disabled={singleRunMutation.isPending}
+                disabled={singleRunMutation.isPending || policies.length === 0}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
               >
                 <Play className="h-3.5 w-3.5" />
@@ -712,7 +719,7 @@ export default function GuardrailsPage() {
             <button
               type="button"
               onClick={() => handleRunSim({})}
-              disabled={simulateMutation.isPending}
+              disabled={simulateMutation.isPending || !selectedPreset}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
               <Play className="h-4 w-4" />
