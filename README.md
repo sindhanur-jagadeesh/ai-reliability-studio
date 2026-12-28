@@ -26,6 +26,15 @@ A full-stack MERN web application for versioning LLM system prompts, evaluating 
 - **Live URL**: _Pending deployment via [`render.yaml`](render.yaml) — add the Render URL here and in the repository **About** section after deployment._
 - **GitHub Repository**: https://github.com/sindhanur-jagadeesh/ai-reliability-studio
 
+### Recommended Demo Workflow
+
+1. Open the sample **Customer Support Bot** project (or create a new project with an auto-generated canary secret).
+2. Select a prompt version (for example, weak `v1` vs. hardened `v2`, noting `{{CANARY}}` and `Locked` badges).
+3. Load the built-in security, format, and functional evaluation packs (**46 tests** across 4 packs).
+4. Run the evaluation using the deterministic **mock provider** (zero API keys required).
+5. Inspect failed and passing cases (including leaked canaries and **Add More Security** suggestions).
+6. Compare results between two prompt versions to review category deltas and `Regressed` / `Fixed` tests.
+
 ## Application Preview
 
 Compare any two evaluation runs side by side to see overall and per-category pass-rate deltas (`functional`, `format`, `security`) alongside regressed and fixed test lists:
@@ -181,6 +190,22 @@ Express serves `client/dist` and falls back to `index.html` for client-side SPA 
 ```powershell
 npm test
 ```
+
+### Deployment (Render + MongoDB Atlas)
+
+This repository includes [`render.yaml`](render.yaml) for single-service deployment (Express API + built `client/dist` SPA):
+
+1. Create a free MongoDB Atlas M0 cluster with a least-privilege database user (read/write on one database), URL-encode special password characters, and allow outbound Render connections (`0.0.0.0/0`).
+2. Create a Render Web Service from this repository (Free plan) using [`render.yaml`](render.yaml):
+   - **Build Command**: `npm install --prefix server && npm install --prefix client && npm run build`
+   - **Start Command**: `npm start`
+   - **Health Check Path**: `/api/health`
+3. Configure environment variables on Render: `NODE_ENV=production`, `MONGODB_URI`, and optional `LLM_API_FORMAT`, `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY`.
+4. Seed the demo project against the production database:
+   ```powershell
+   npm run seed:demo
+   ```
+5. Verify `/api/health`, demo project loading, mock evaluations, and run comparison on the live URL before pasting it into [Live Demo](#live-demo) and the repository **About** section.
 
 ## API Reference
 
