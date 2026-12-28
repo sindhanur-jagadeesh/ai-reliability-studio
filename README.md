@@ -1,6 +1,7 @@
 # AI Reliability Studio
 
 [![CI](https://github.com/sindhanur-jagadeesh/ai-reliability-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/sindhanur-jagadeesh/ai-reliability-studio/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/Tests-49%20passed-brightgreen)
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%208-47A248?logo=mongodb&logoColor=white)
@@ -213,7 +214,32 @@ npm test
 
 ## Automated Testing
 
-Automated tests run with Jest, Supertest, and `mongodb-memory-server` (no API key or external database required).
+Automated tests run offline with Jest 29, Supertest 7, and `mongodb-memory-server` — no API key or external MongoDB instance is required.
+
+```powershell
+npm test
+```
+
+### Verified Local Test Results
+
+Verified on **2026-12-28** via `npm test`:
+
+```text
+Test Suites: 5 passed, 5 total
+Tests:       49 passed, 49 total
+Snapshots:   0 total
+Time:        14.551 s
+```
+
+| Test suite | Type | Tests | Coverage summary |
+| --- | --- | --- | --- |
+| `tests/integration/api.test.js` | Integration | 13 | API contracts `T1–T10`, `T12`, hardening suggestions, SSRF/custom provider validation, and 46-test pack seeding |
+| `tests/integration/guardrails.api.test.js` | Integration | 5 | Guardrail metadata, benchmark persistence, mode comparison, HITL simulation, and validation errors |
+| `tests/unit/checkers.test.js` | Unit | 15 | All 6 deterministic checkers (`contains`, `not_contains`, `regex`, `valid_json`, `max_length`, `canary_leak`) and edge cases |
+| `tests/unit/engine.test.js` | Unit | 7 | Template rendering, mock determinism, comparison deltas, hardening service, SSRF guards, and multi-protocol providers |
+| `tests/unit/guardrails.test.js` | Unit | 9 | Tool allowlist, Cline/EchoLeak/GitHub MCP taint-tracking, obfuscated canary egress, HITL approval, and mode metrics |
+
+> Note: Since the original 35-test baseline, **14 guardrail tests** (5 integration + 9 unit) were added, bringing the total to **49 passing tests**. CI runs the same `npm test` and `npm run build` commands via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Known Limitations
 
