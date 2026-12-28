@@ -56,18 +56,21 @@ LLM-powered applications are non-deterministic: a small edit to a system prompt,
 
 ## System Architecture
 
-```text
-Browser (React + Vite + Tailwind + TanStack Query)
-   | JSON over HTTP(S)
-   v
-Express 5 API (routes -> controllers -> services -> models -> MongoDB / Atlas)
-   |-- Evaluation engine
-   |     |-- providers/ (mock, multi-protocol adapter: openai, anthropic, gemini, cohere)
-   |     |-- checkers/  (contains, not_contains, regex, valid_json, max_length, canary_leak)
-   |-- Hardening analyzer (groups run failures -> proposes stronger prompt for review)
-   |-- Agent guardrails (taint-tracking middleware, tool allowlist, benchmark runner)
-   |-- Serves client/dist in production (single deployable)
+```mermaid
+flowchart TD
+    A["React Frontend"] --> B["Express REST API"]
+    B --> C["Project and Prompt Management"]
+    B --> D["Asynchronous Evaluation Engine"]
+    C --> E[("MongoDB")]
+    D --> F["LLM Provider Adapters"]
+    F --> G["Model Response"]
+    G --> H["Deterministic Checkers"]
+    H --> E
+    E --> I["Regression Analysis"]
+    I --> A
 ```
+
+Express also serves the built `client/dist` SPA in production as a single deployable service, alongside the prompt-hardening analyzer and runtime agent guardrail middleware.
 
 ## Technology Stack
 
