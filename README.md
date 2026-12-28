@@ -80,10 +80,23 @@ Express also serves the built `client/dist` SPA in production as a single deploy
 
 ## Engineering Design Decisions
 
+| Engineering decision | Reason for implementation |
+| --- | --- |
+| Immutable prompt versions | Preserves the validity of historical evaluation results (`409 VERSION_LOCKED` on edit after first run) |
+| Asynchronous execution | Allows long-running evaluations to execute in-process (`202 Accepted` + polling) without keeping the original HTTP request open |
+| Concurrency limit of three | Controls simultaneous LLM requests and resource usage (`CONCURRENCY_LIMIT = 3`) |
+| Request timeout | Prevents individual model calls from running indefinitely (`TIMEOUT_MS = 20000`) |
+| Restricted retry policy | Recovers from transient network failures (`1` retry on retryable network/timeout errors) |
+| Per-test error isolation | Records failing provider calls as `error` results so remaining tests in the run continue to completion |
+| Separate result collection | Supports filtered/paginated queries and avoids excessively large MongoDB documents (16 MB limit) |
+| Deterministic mock provider | Enables repeatable evaluations without external API credentials |
+| Result snapshots | Preserves `promptSnapshot` on `Run` and `testSnapshot` on `Result` so later edits or deletions never rewrite history |
+| Centralized error handling | Converts `ApiError`, Zod validation errors, `CastError`, and duplicate keys into a consistent `{ error: { code, message, details? } }` envelope |
+
+Additional repository-level choices:
 - **CommonJS Server, ESM Client**: Zero build step on the Express 5 server; Jest runs natively without ESM flags.
-- **Strict Zod Validation & Central Error Envelope**: All bodies, queries, and ObjectIds are validated; errors return `{ error: { code, message, details? } }`.
-- **Snapshot Immutability**: `Run` stores `promptSnapshot` and `Result` stores `testSnapshot` so later edits or deletions never rewrite historical results.
-- **Separate `Result` Collection**: Avoids MongoDB's 16 MB document limit and enables paginated/filtered result queries.
+- **Boot Recovery for Stale Runs**: On server startup, runs stuck in `queued` or `running` for more than 10 minutes are marked `failed` with reason `"server restarted"`.
+- **Output Truncation & Query Caps**: Outputs are truncated to `4,000` characters, and runs are capped at `100` enabled tests.
 
 ## Application Screenshots
 
