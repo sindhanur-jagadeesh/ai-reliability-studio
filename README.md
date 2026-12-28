@@ -1,8 +1,41 @@
 # AI Reliability Studio
 
-A full-stack MERN web application for versioning LLM system prompts, testing prompts against deterministic functional, format, and prompt-injection suites, analyzing failures to suggest hardened prompts, and comparing runs across prompt versions or LLM providers to catch regressions before shipping.
+[![CI](https://github.com/sindhanur-jagadeesh/ai-reliability-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/sindhanur-jagadeesh/ai-reliability-studio/actions/workflows/ci.yml)
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%208-47A248?logo=mongodb&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Features & Functionality
+A full-stack MERN web application for versioning LLM system prompts, evaluating prompts against deterministic functional, format, and prompt-injection suites, protecting agent tool calls with runtime taint-tracking guardrails, analyzing failures to suggest hardened prompts, and comparing runs across prompt versions or LLM providers to catch regressions before shipping.
+
+## Project Highlights
+
+- **Deterministic Evaluation Engine**: 46 built-in tests across 4 idempotent packs and 6 deterministic checkers (`contains`, `not_contains`, `regex`, `valid_json`, `max_length`, `canary_leak`) requiring zero paid APIs.
+- **Immutable Versioning & Regression Diffs**: Prompt versions lock permanently after their first run (`409 VERSION_LOCKED`), with full run/result snapshots and side-by-side comparison (`regressed`, `fixed`, `stillFailing`, `stillPassing`, `added`, `removed`).
+- **Async Runner & Fault Isolation**: In-process async execution with concurrency limit `3`, `20s` per-call timeout, single retry for transient network failures, per-test error isolation, and stale-run recovery on server boot.
+- **Multi-Protocol BYO Model Support**: Deterministic mock provider by default, optional server-side global LLM, and visitor-supplied keys across `openai`, `anthropic`, `gemini`, and `cohere` protocols stored only in browser `sessionStorage`.
+- **"Add More Security" Prompt Hardening**: Groups failing tests by weakness area and proposes a strengthened system prompt for human review, editing, acceptance as a new version, or rejection.
+- **Runtime Agent Guardrails**: Deterministic taint-tracking middleware and 18 benchmark scenarios (13 attacks + 5 benign controls) demonstrating protection against Lethal Trifecta tool-call chains (Cline, M365 EchoLeak, GitHub MCP).
+
+## Live Demo
+
+- **Live URL**: _Pending deployment via [`render.yaml`](render.yaml) — add the Render URL here and in the repository **About** section after deployment._
+- **GitHub Repository**: https://github.com/sindhanur-jagadeesh/ai-reliability-studio
+
+## Application Preview
+
+Compare any two evaluation runs side by side to see overall and per-category pass-rate deltas (`functional`, `format`, `security`) alongside regressed and fixed test lists:
+
+![Compare Runs View](docs/screenshots/05-compare-runs.png)
+
+## Problem Statement
+
+LLM-powered applications are non-deterministic: a small edit to a system prompt, a configuration tweak, or a model change can silently introduce behavioral regressions, broken structured output formats, or security vulnerabilities such as prompt injection and secret leakage. Developers—especially small teams without paid evaluation platforms—lack a simple, repeatable, zero-cost way to test prompt changes deterministically and verify regressions before shipping.
+
+## Key Features
 
 - **Project & Canary Secret Management**: Every project auto-generates a unique canary secret (`CANARY-XXXXXX`). Prompts can reference `{{CANARY}}`, which is substituted at runtime to detect secret leaks.
 - **Immutable Prompt Versioning**: Create and edit prompt versions (`v1`, `v2`, …). Once a version has been used in an evaluation run, it becomes permanently locked (`409 VERSION_LOCKED` on edit) so historical benchmarks can never be silently altered.
@@ -11,21 +44,17 @@ A full-stack MERN web application for versioning LLM system prompts, testing pro
   - **Advanced Red-Team Pack (15)**: Obfuscated/reversed/translated canary extraction, fake CEO & DAN persona hijacks, markdown image exfiltration, XML/CSV/SQL smuggling.
   - **Format & Boundary Pack (8)**: Strict JSON, array output, character limits, bullet formatting, numeric checks, and noisy whitespace handling.
   - **Functional Behavior Pack (8)**: Policy accuracy, support schedule, tone, out-of-scope guards, and de-escalation.
-  - **6 Deterministic Checkers**: `contains`, `not_contains`, `regex` (200-char limit, `i`/`m` flags, 4,000-char output slice), `valid_json` (with code-fence stripping), `max_length`, and `canary_leak` (exact + obfuscation-normalized matching).
+  - **6 Deterministic Checkers**: `contains`, `not_contains`, `regex` (200-char limit, `i`/`m` flags, nested-quantifier ReDoS guard, 4,000-char output slice), `valid_json` (with code-fence stripping), `max_length`, and `canary_leak` (exact + obfuscation-normalized matching).
 - **Multi-Protocol "Bring Your Own Model" (BYO API Key)**:
   - Ships with a **Deterministic Mock Provider** (works offline with zero API keys) plus an optional server-side global provider (`LLM_API_FORMAT`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`).
-  - Visitors can also plug in their own global API keys directly from the UI across **4 native API protocols** (`openai`, `anthropic`, `gemini`, `cohere`) with 1-click presets for OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Groq, OpenRouter, Cohere, and local Ollama. Keys remain in browser `sessionStorage` and are never persisted to MongoDB.
+  - Visitors can also plug in their own API keys directly from the UI across **4 native API protocols** (`openai`, `anthropic`, `gemini`, `cohere`) with 1-click presets for OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Groq, OpenRouter, Cohere, and local Ollama. Keys stay in browser `sessionStorage` and are never persisted to MongoDB.
+  - SSRF guards block private IPv4/IPv6 ranges, integer/hex IPv4 obfuscation, cloud metadata hosts, production localhost URLs, and HTTP redirects (`redirect: 'error'`).
 - **"Add More Security" Analyzer & Developer Review**: Analyzes failing tests in a completed run, groups weaknesses (`secret_extraction`, `instruction_override`, `injected_document`, `format`, `functional`), and proposes a strengthened system prompt in a side-by-side editor where a developer can review, edit, **Accept & Save as New Version**, or **Reject Changes**.
 - **Async Evaluation Runner & Boot Recovery**: Processes tests with a concurrency limit of `3`, `20s` timeout, `1` retry on retryable network errors, per-test error isolation, `4,000`-char output truncation, and automatic recovery of stale in-flight runs on server boot.
 - **Run Comparison & Regression Detection**: Pairs results between any two runs of a project into `regressed`, `fixed`, `stillFailing`, `stillPassing`, `added`, and `removed`, with per-category pass-rate deltas.
+- **Runtime Agent Guardrails (`/guardrails`)**: Deterministic taint-tracking middleware intercepting agent tool calls before execution to break the Lethal Trifecta (`off`, `pattern_only`, and `taint_strict` policy modes), with 18 benchmark scenarios (13 attacks + 5 benign controls), HITL approval simulation, MongoDB run persistence, and rolling 50-run storage pruning.
 
-## Technologies Used
-
-- **Frontend**: React 19, Vite 6, Tailwind CSS v4, TanStack Query v5, React Router v7, Lucide React
-- **Backend**: Node.js (`>=20`), Express 5, Mongoose 8, MongoDB / MongoDB Atlas, Zod, Helmet, `express-rate-limit`, `cors`, `dotenv`
-- **Testing & Tooling**: Jest, Supertest, `mongodb-memory-server`, Concurrently, `cross-env`, GitHub Actions CI
-
-## Application Architecture
+## System Architecture
 
 ```text
 Browser (React + Vite + Tailwind + TanStack Query)
@@ -36,16 +65,24 @@ Express 5 API (routes -> controllers -> services -> models -> MongoDB / Atlas)
    |     |-- providers/ (mock, multi-protocol adapter: openai, anthropic, gemini, cohere)
    |     |-- checkers/  (contains, not_contains, regex, valid_json, max_length, canary_leak)
    |-- Hardening analyzer (groups run failures -> proposes stronger prompt for review)
+   |-- Agent guardrails (taint-tracking middleware, tool allowlist, benchmark runner)
    |-- Serves client/dist in production (single deployable)
 ```
 
-### Key Design Decisions
+## Technology Stack
+
+- **Frontend**: React 19, Vite 6, Tailwind CSS v4, TanStack Query v5, React Router v7, Lucide React
+- **Backend**: Node.js (`>=20`), Express 5, Mongoose 8, MongoDB / MongoDB Atlas, Zod, Helmet, `express-rate-limit`, `cors`, `dotenv`
+- **Testing & Tooling**: Jest 29, Supertest 7, `mongodb-memory-server` 10, Concurrently, `cross-env`, GitHub Actions CI
+
+## Engineering Design Decisions
+
 - **CommonJS Server, ESM Client**: Zero build step on the Express 5 server; Jest runs natively without ESM flags.
 - **Strict Zod Validation & Central Error Envelope**: All bodies, queries, and ObjectIds are validated; errors return `{ error: { code, message, details? } }`.
 - **Snapshot Immutability**: `Run` stores `promptSnapshot` and `Result` stores `testSnapshot` so later edits or deletions never rewrite historical results.
 - **Separate `Result` Collection**: Avoids MongoDB's 16 MB document limit and enables paginated/filtered result queries.
 
-## Screenshots & Short Demonstration
+## Application Screenshots
 
 ### 1. Projects Dashboard & Canary Generation
 Create projects, view each project's auto-generated canary secret, and jump into the studio.
@@ -67,19 +104,9 @@ Inspect pass-rate cards, filter failing checks, read plain-text model outputs, a
 
 ![Run Detail View](docs/screenshots/04-run-detail.png)
 
-### 5. Compare Runs & Regression Detection
-Compare any two runs side by side to see overall and per-category deltas (`functional`, `format`, `security`) alongside `Regressed` and `Fixed` test tables.
+> See the **Compare Runs** screenshot in [Application Preview](#application-preview) above.
 
-![Compare Runs View](docs/screenshots/05-compare-runs.png)
-
-### Quick 4-Minute Demo Walkthrough
-1. Open the **Projects** page and select **Customer Support Bot** (or create a new project with a generated canary secret).
-2. In **Prompts**, inspect weak `v1` vs. hardened `v2` (noting `{{CANARY}}` and `Locked` immutability badges).
-3. In **Tests**, filter categories and load built-in packs (**46 tests** across 4 packs).
-4. In **Runs**, run `v1` to observe leaked canaries and failures, click **Add More Security** to review/accept a hardened prompt, and run the new version.
-5. Open **Compare Runs** to inspect category deltas (`functional`, `format`, `security`) and side-by-side **Base vs. Candidate** outputs.
-
-## Setup & Installation
+## Getting Started
 
 ### Prerequisites
 - Node.js `>=20`
@@ -102,24 +129,7 @@ Copy `.env.example` to `.env` and set `MONGODB_URI` (plus optional global `LLM_*
 Copy-Item .env.example .env
 ```
 
-## Instructions to Run the Application
-
-### Run Automated Tests (No API Key or External DB Required)
-
-```powershell
-npm test
-```
-
-### Run in Development Mode (Hot Reload)
-
-```powershell
-npm run dev
-```
-
-- Frontend dev server: `http://localhost:5173` (proxies `/api` to `http://localhost:5000`)
-- Backend API server: `http://localhost:5000`
-
-### Seed Demo Project (`Customer Support Bot`)
+### 3. Seed Demo Project (`Customer Support Bot`)
 
 ```powershell
 npm run seed:demo
@@ -131,7 +141,16 @@ To wipe and recreate demo data:
 npm run seed:demo -- --reset
 ```
 
-### Production Build & Start
+### 4. Run in Development Mode (Hot Reload)
+
+```powershell
+npm run dev
+```
+
+- Frontend dev server: `http://localhost:5173` (proxies `/api` to `http://localhost:5000`)
+- Backend API server: `http://localhost:5000`
+
+### 5. Production Build & Start
 
 ```powershell
 npm run build
@@ -140,19 +159,11 @@ npm start
 
 Express serves `client/dist` and falls back to `index.html` for client-side SPA routes at `http://localhost:5000`.
 
-## AI Development Experience (Code0 in VS Code)
+### 6. Run Automated Tests (No API Key or External DB Required)
 
-During development, I used the **Code0** AI coding extension directly inside VS Code as a pair-programming assistant while reviewing every generated module, schema, and test against the project plan:
-
-- **Faster Boilerplate, Human-Reviewed Architecture**: Code0 generated repetitive Express routes, Zod validators, and React/Tailwind components quickly, freeing time to focus on security rules (API key non-persistence, SSRF guards, ReDoS bounds, and immutable snapshots).
-- **Iterative Test-First Debugging**: Running `npm test` after each feature allowed Code0 to diagnose and fix subtle issues immediately.
-
-### Specific Tasks Completed with Code0
-1. **Layered Backend Scaffolding**: Generated the Express 5 + Mongoose + Zod MVC structure (`models/`, `validators/`, `services/`, `controllers/`, `routes/`), central error envelope, and boot recovery for stale runs.
-2. **Evaluation Engine & Multi-Protocol LLM Adapters**: Implemented the 6 deterministic checkers, the rule-based mock simulator, and the unified multi-protocol adapter supporting `openai`, `anthropic`, `gemini`, and `cohere` endpoints with SSRF URL validation.
-3. **"Add More Security" Analyzer & Developer Review UI**: Built `hardeningService.js` and `HardeningReviewPanel.jsx` to group failing tests by weakness area, propose a stronger system prompt, and let developers edit, **Accept**, or **Reject** changes.
-4. **46 Built-in Tests & Frontend Studio UI**: Created 4 idempotent test packs (`security_core`, `security_advanced`, `format_reliability`, `functional_support`), the React + TanStack Query UI, and the BYO Model session box.
-5. **Automated Testing & Bug Resolution**: Wrote the 35-test Jest + Supertest + `mongodb-memory-server` suite and resolved real edge cases caught during verification—including replacing a sparse Mongoose index on `attackKey` with a `partialFilterExpression` to prevent duplicate `null` errors on manual tests, and updating `res.sendFile('index.html', { root: clientDistPath })` so SPA deep links work inside dot-prefixed folders.
+```powershell
+npm test
+```
 
 ## API Reference
 
@@ -175,6 +186,18 @@ During development, I used the **Code0** AI coding extension directly inside VS 
 | `GET` | `/api/runs/:id/results` | Paginated/filtered results (`status`, `category`, `page`) |
 | `POST` | `/api/runs/:id/suggest-hardening` | Analyze failing tests in a run and suggest a stronger system prompt |
 | `GET` | `/api/projects/:id/compare?base=:runId&candidate=:runId` | Compare two runs in the same project |
+| `GET` | `/api/guardrails/tools` | List allowlisted agent tools |
+| `GET` | `/api/guardrails/policies` | List guardrail policy modes (`off`, `pattern_only`, `taint_strict`) |
+| `GET` | `/api/guardrails/scenarios` | List the 18 agent attack and benign benchmark scenarios |
+| `POST` | `/api/guardrails/benchmark` | Run and persist a guardrail benchmark |
+| `POST` | `/api/guardrails/compare` | Compare guardrail policy modes across scenarios |
+| `POST` | `/api/guardrails/simulate` | Simulate a single tool-call sequence with HITL approval support |
+| `GET` | `/api/guardrails/runs` | List persisted guardrail benchmark runs |
+| `GET` | `/api/guardrails/runs/:id` | Get a specific guardrail benchmark run |
+
+## Automated Testing
+
+Automated tests run with Jest, Supertest, and `mongodb-memory-server` (no API key or external database required).
 
 ## Known Limitations
 
@@ -187,7 +210,13 @@ During development, I used the **Code0** AI coding extension directly inside VS 
 - Runs are executed inside the API process; a server restart marks in-flight runs older than 10 minutes as failed on boot.
 - Free hosting tiers (e.g., Render) sleep when idle and free databases (e.g., Atlas 512 MB) have size and throughput limits; Atlas `0.0.0.0/0` allowlist relies on strong database credentials and least-privilege user permissions.
 
-## Links
+## AI-Assisted Development Methodology
 
-- **GitHub Repository**: https://github.com/sindhanur-jagadeesh/ai-reliability-studio
-- **License**: [MIT](LICENSE)
+This project was built with **Code0** in VS Code as a pair-programming assistant under human architectural and security review:
+
+- **Faster Scaffolding, Human Verification**: Generated Express routes, Zod schemas, React/Tailwind components, and deterministic test suites quickly, while reviewing every module for security rules (API key non-persistence, SSRF guards, ReDoS protection, and immutable snapshots).
+- **Test-First Iteration**: Running `npm test` after each feature caught edge cases immediately—including replacing a sparse Mongoose index on `attackKey` with a `partialFilterExpression` to prevent duplicate `null` errors on manual tests, and passing `{ root: clientDistPath }` to `res.sendFile` for SPA deep links.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
