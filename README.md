@@ -23,7 +23,6 @@ A full-stack MERN web application for versioning LLM system prompts, evaluating 
 
 ## Live Demo
 
-- **Live URL**: _Pending deployment via [`render.yaml`](render.yaml) — add the Render URL here and in the repository **About** section after deployment._
 - **GitHub Repository**: https://github.com/sindhanur-jagadeesh/ai-reliability-studio
 
 ### Recommended Demo Workflow
